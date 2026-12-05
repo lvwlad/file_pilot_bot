@@ -1,0 +1,42 @@
+[project]
+name = "telegram-file-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "lvwlad", email = "vlad04564@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "aiogram>=3.33.0",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "boto3>=1.44.10",
+    "docling>=2.151.1",
+    "fastapi>=0.165.2",
+    "ollama>=0.6.3",
+    "pgvector>=0.5.1",
+    "python-dotenv>=1.2.4",
+    "ruff>=0.17.6",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "torch",
+    "torchvision",
+    "transformers>=5.23.0",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+telegram-file-bot = "telegram_file_bot.bot:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

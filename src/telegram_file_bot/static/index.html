@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0a">
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+<title>File Bot · Файлы в Telegram</title>
+<style>
+:root {
+  color-scheme: dark;
+  --paper: #eeeee4;
+  --black: #090a0a;
+  --subtle: #acada7;
+  --rule: #373835;
+  --blue: #3954ff;
+  --light-blue: #8497ff;
+  --gutter: clamp(20px, 5vw, 82px);
+  --mono: "IBM Plex Mono", Consolas, "Liberation Mono", monospace;
+  font-family: Inter, Arial, sans-serif;
+  background: var(--black);
+  color: var(--paper);
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;min-height:100dvh}
+button,input {font:inherit}
+button {border:0;border-radius:0;padding:0;background:none;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible {outline:2px solid var(--light-blue);outline-offset:3px}
+button,input {touch-action:manipulation}
+button { -webkit-tap-highlight-color:transparent }
+p,h1,h2 {margin:0}
+::selection {background:var(--blue);color:white}
+.icon {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.layout {width:min(100%,1600px);margin:auto}
+.masthead {margin:0 var(--gutter);height:76px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.wordmark {display:inline-flex;align-items:center;justify-self:start;gap:0;min-height:44px;font:700 19px/1 var(--mono);letter-spacing:-.08em}
+.plane {width:28px;height:28px;margin-right:10px;stroke-width:1.6;color:var(--paper)}
+.brand-slash {color:var(--light-blue);margin:0 2px}
+.desktop-nav {display:flex;align-items:center;gap:26px}
+.desktop-nav button,.demo-label,.folio,.filters button,.list-head,.file-meta,.type-mark,.count {font-family:var(--mono)}
+.desktop-nav button {font-size:13px;letter-spacing:.015em;min-height:44px;color:var(--subtle)}
+.desktop-nav button[aria-current="page"] {color:var(--paper)}
+.desktop-nav button[aria-current="page"]::before {content:"";display:inline-block;width:6px;height:6px;background:var(--blue);margin:0 7px 2px 0}
+.desktop-nav button:hover,.search-link:hover {color:var(--light-blue)}
+.demo-label,.folio,.list-head {text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.demo-label {justify-self:end;color:var(--subtle)}
+.demo-label::before {content:"(";margin-right:2px}
+.demo-label::after {content:")";margin-left:2px}
+.hero {margin:0 var(--gutter);position:relative;isolation:isolate;height:clamp(340px,31vw,460px)}
+.hero>.folio {position:absolute;left:0;top:24px;color:var(--subtle)}
+.illustration {position:absolute;inset:0 0 0 47%;z-index:-1}
+#art {width:100%;height:100%;display:block}
+.hero-copy {position:absolute;left:0;bottom:25px}
+.recent-file {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:min(42vw,420px);min-height:44px;margin:0 0 15px;text-align:left;font-size:clamp(15px,1.3vw,20px);line-height:1.35;letter-spacing:-.025em}
+.recent-file small {font:12px/1.5 var(--mono);letter-spacing:0;color:var(--subtle)}
+.recent-file span {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:.18em;text-decoration-color:#595b55}
+.recent-file:hover span {color:var(--light-blue)}
+h1,h2,.upload-band,.storage-total {font-weight:500;letter-spacing:-.073em}
+.hero h1 {font-size:clamp(100px,13.3vw,205px);line-height:.83;margin-left:-.047em}
+.title-stop {display:inline-block;background:var(--blue);width:.127em;height:.127em;margin-left:.06em}
+.upload-band {display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px var(--gutter) 16px;min-height:78px;background:var(--blue);color:white;font-size:clamp(30px,3.8vw,60px);text-align:left;line-height:1.05;transition:background .16s}
+.upload-band:hover,.primary:hover {background:#2944e4}
+.upload-band:focus-visible {outline-offset:-4px;outline-color:var(--paper)}
+.band-plus {display:grid;place-items:center;position:relative;height:.75em;width:.75em;margin-right:.05em}
+.band-plus::before,.band-plus::after {content:"";position:absolute;background:currentColor;width:100%;height:2px}
+.band-plus::after {transform:rotate(90deg)}
+.library,.subview {padding:40px var(--gutter) 64px}
+.section-head,.section-title,.search-link {display:flex;align-items:center}
+.section-head {justify-content:space-between;gap:16px}
+.section-title {align-items:flex-start;gap:12px}
+h2 {font-size:clamp(33px,3.5vw,55px);line-height:1}
+.count {margin-top:3px;font-size:14px;color:var(--light-blue);font-variant-numeric:tabular-nums}
+.search-link {gap:8px;font-size:14px;min-height:44px}
+.filters {display:flex;gap:clamp(15px,2.4vw,36px);border-bottom:1px solid var(--rule);margin-top:15px}
+.filters button {color:var(--subtle);font-size:13px;position:relative;min-height:44px}
+.filters button[aria-pressed="true"] {color:var(--paper)}
+.filters button[aria-pressed="true"]::after {content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--blue)}
+.list-head,.file-row {display:grid;grid-template-columns:76px minmax(0,1fr) minmax(60px,10%) minmax(70px,12%) 20px;gap:14px;align-items:center}
+.list-head {color:var(--subtle);font-size:10px;min-height:35px}
+.file-row {width:100%;min-height:66px;text-align:left;border-block-start:1px solid var(--rule)}
+.file-row:last-child {border-block-end:1px solid var(--rule)}
+.file-row+.file-row {border-block-start:1px solid var(--rule)}
+.file-row:hover {background:#161817}
+.file-row:hover .open-symbol {color:var(--light-blue)}
+.type-mark {font-size:11px;letter-spacing:.035em;justify-self:start;color:#c5c6bf;border:1px solid #676962;padding:4px 5px}
+.file-row strong {font-weight:500;font-size:clamp(16px,1.55vw,24px);letter-spacing:-.035em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-meta {font-size:12px;color:var(--subtle)}
+.open-symbol {font-size:19px;text-align:center;color:#b8b9b2}
+.bottom-nav {display:none}
+.subview {min-height:70vh}
+.view-heading {padding:10px 0 28px}
+.view-heading h1 {font-size:clamp(58px,9vw,140px);line-height:1.07}
+.folio {color:var(--subtle)}
+.view-heading .folio {margin-bottom:20px}
+.search-form {display:flex;gap:10px;align-items:stretch;width:min(820px,100%);border-bottom:1px solid var(--paper);padding:10px 0}
+.search-input {flex:1;min-width:0;background:transparent;color:var(--paper);border:0;border-radius:0;font:inherit;font-size:clamp(16px,2vw,26px)}
+.search-input::placeholder {color:#a7a89d}
+.primary,.secondary {padding:12px 19px;min-height:44px;line-height:1.2;font-size:15px}
+.primary {background:var(--blue);color:white}
+.secondary {border:1px solid var(--rule)}
+.search-status,.empty,.dialog-text,.profile-card p {color:var(--subtle);line-height:1.5}
+.search-status,.empty {padding:18px 0}
+.profile-card {max-width:640px;border-block:1px solid var(--rule);padding:24px 0}
+.storage-total {margin:14px 0;letter-spacing:-.055em;font-size:clamp(30px,5vw,65px)}
+.storage-total strong {font-weight:500}
+.storage-total span {font-size:.52em;letter-spacing:-.03em;color:var(--subtle)}
+progress {width:100%;height:7px;appearance:none;border:0;border-radius:0;background:var(--rule)}
+progress::-webkit-progress-bar {background:var(--rule)}
+progress::-webkit-progress-value {background:var(--blue)}
+progress::-moz-progress-bar {background:var(--blue)}
+dialog {width:min(480px,calc(100% - 32px));padding:24px;background:#111210;color:var(--paper);border:1px solid #656660;border-top:4px solid var(--blue);max-height:85dvh;overflow:auto}
+dialog::backdrop {background:#000c}
+.dialog-head,.dialog-actions {display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.dialog-head h2 {font-size:30px;overflow-wrap:anywhere;letter-spacing:-.055em}
+.icon-button {width:44px;height:44px;margin:-8px -8px 0 0;display:grid;place-items:center;flex:none}
+.dialog-text {margin-top:16px;overflow-wrap:anywhere}
+.dialog-actions {margin-top:24px;justify-content:flex-end;align-items:center}
+.picker {border-block:1px solid var(--rule);padding:15px 0;margin-top:18px}
+.picker label {display:block;margin-bottom:9px}
+.picker input {width:100%;color:var(--subtle);font-size:14px}
+.picker input::file-selector-button {padding:8px 12px;border:0;border-radius:0;background:var(--paper);color:var(--black);margin-right:8px}
+.toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--black);padding:12px 18px;font-size:14px;max-width:90%;z-index:3}
+@media (max-width:680px) {
+  :root {--gutter:18px}
+  .masthead {display:flex;justify-content:space-between;height:56px}
+  .desktop-nav {display:none}
+  .wordmark {font-size:17px}
+  .plane {width:22px;height:22px;margin-right:8px}
+  .demo-label,.folio {font-size:10px}
+  .hero {height:clamp(253px,70vw,332px)}
+  .hero>.folio {top:14px}
+  .hero-copy {bottom:18px}
+  .recent-file {font-size:14px;margin-bottom:10px;max-width:49vw}
+  .recent-file small {font-size:11px}
+  .hero h1 {font-size:clamp(76px,20vw,121px)}
+  .illustration {inset:-1% -2% 16% 34%}
+  .upload-band {min-height:62px;padding-block:10px 12px;font-size:32px}
+  .section-head {gap:8px}
+  .section-title {gap:6px}
+  .count {font-size:12px}
+  .search-link {font-size:0;gap:0;width:44px;justify-content:flex-end}
+  .search-link .icon {width:23px;height:23px}
+  .library,.subview {padding-top:23px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .filters {margin-top:4px;justify-content:space-between;gap:6px}
+  .filters button {font-size:12px;min-width:30px;min-height:42px}
+  .list-head,.file-row {grid-template-columns:42px minmax(0,1fr) 52px;gap:9px}
+  .file-row {min-height:58px}
+  .list-head {font-size:9px;min-height:28px}
+  .file-row strong {white-space:normal;overflow-wrap:anywhere;font-size:16px;line-height:1.15}
+  .file-row .added,.list-head .added,.open-symbol {display:none}
+  .type-mark {font-size:9px;padding:3px}
+  .size,.list-head :nth-child(3) {text-align:right}
+  .file-meta {font-size:11px}
+  .bottom-nav {display:grid;position:fixed;z-index:2;inset:auto 0 0;grid-template-columns:repeat(3,1fr);background:var(--black);border-top:1px solid var(--rule);padding:0 10px env(safe-area-inset-bottom)}
+  .bottom-nav button {position:relative;min-height:53px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--subtle);font-size:12px}
+  .bottom-nav button[aria-current="page"] {color:var(--paper)}
+  .bottom-nav button[aria-current="page"]::before {content:"";height:2px;position:absolute;top:-1px;left:15%;right:15%;background:var(--blue)}
+  .bottom-nav .icon {width:17px;height:17px}
+  .toast {bottom:calc(66px + env(safe-area-inset-bottom));width:max-content}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="m3 10 18-6-4 16-6-5-3 3v-6l9-5-7 7"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.1"/><path d="M5 19c.6-3.1 3.2-5 7-5s6.4 1.9 7 5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h7l5 5v13H6zM13 3v6h5M9 13h6m-6 4h6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<div class="layout">
+  <header class="masthead">
+    <button class="wordmark" type="button" data-view="files" aria-label="File Bot — открыть архив">
+      <svg class="icon plane" aria-hidden="true"><use href="#i-mark"/></svg> FILE<span class="brand-slash">/</span>BOT
+    </button>
+    <nav class="desktop-nav" aria-label="Основная навигация">
+      <button type="button" data-view="files" aria-current="page">Архив</button>
+      <button type="button" data-view="search">Поиск</button>
+      <button type="button" data-view="profile">Профиль</button>
+    </nav>
+    <span class="demo-label">Деморежим</span>
+  </header>
+  <main>
+    <section id="view-files" class="view" aria-labelledby="files-title">
+      <div class="hero">
+        <p class="folio">Личное хранилище</p>
+        <div class="illustration"><canvas id="art" aria-hidden="true"></canvas></div>
+        <div class="hero-copy">
+          <button type="button" class="recent-file" id="recent-file"><small>Последний файл</small><span id="recent-name"></span></button>
+          <h1 id="files-title">Архив<span class="title-stop" aria-hidden="true"></span></h1>
+        </div>
+      </div>
+      <button type="button" class="upload-band" data-upload>
+        <span>Добавить файл</span><span class="band-plus" aria-hidden="true"></span>
+      </button>
+      <section class="library" aria-labelledby="library-title">
+        <div class="section-head">
+          <div class="section-title"><h2 id="library-title">Документы</h2><span class="count" id="file-count" aria-live="polite"></span></div>
+          <button type="button" class="search-link" data-view="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Найти файл</button>
+        </div>
+        <div class="filters" aria-label="Фильтр по формату">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="PDF" aria-pressed="false">PDF</button>
+          <button type="button" data-filter="DOCX" aria-pressed="false">DOCX</button>
+          <button type="button" data-filter="XLSX" aria-pressed="false">XLSX</button>
+          <button type="button" data-filter="TXT" aria-pressed="false">TXT</button>
+        </div>
+        <div class="file-list">
+          <div class="list-head" aria-hidden="true"><span>Формат</span><span>Название файла</span><span>Размер</span><span class="added">Добавлен</span></div>
+          <p id="list-status" class="dialog-text" role="status" hidden></p>
+          <button type="button" class="secondary" id="retry-list" hidden>Повторить загрузку списка</button>
+          <div id="files"></div>
+        </div>
+      </section>
+    </section>
+    <section id="view-search" class="view subview" aria-labelledby="search-title" hidden>
+      <div class="view-heading"><p class="folio">По документам</p><h1 id="search-title">Поиск</h1></div>
+      <form class="search-form" id="search-form" role="search">
+        <input class="search-input" id="query" type="search" aria-label="Поисковый запрос" placeholder="Например, бюджет проекта" autocomplete="off">
+        <button type="submit" class="primary">Найти</button>
+      </form>
+      <p class="search-status" id="search-status" aria-live="polite"></p>
+      <div class="file-list" id="results" hidden></div>
+    </section>
+    <section id="view-profile" class="view subview" aria-labelledby="profile-title" hidden>
+      <div class="view-heading"><p class="folio">Личное хранилище</p><h1 id="profile-title">Профиль</h1></div>
+      <div class="profile-card"><p>Занято в демохранилище</p><div class="storage-total"><strong id="used-space"></strong><span> / 500 МБ</span></div><progress id="usage" max="524288000" value="0" aria-label="Использование хранилища"></progress></div>
+    </section>
+  </main>
+</div>
+<nav class="nav bottom-nav" aria-label="Основная навигация">
+  <button type="button" data-view="files" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Архив</button>
+  <button type="button" data-view="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Поиск</button>
+  <button type="button" data-view="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Профиль</button>
+</nav>
+<dialog id="upload-dialog" aria-labelledby="upload-title">
+  <form id="upload-form">
+    <div class="dialog-head"><h2 id="upload-title">Загрузить файл</h2><button class="icon-button" type="button" data-close aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p class="dialog-text">В демо выбранный файл появится в списке до перезагрузки страницы. Данные останутся на устройстве.</p>
+    <div class="picker"><label for="local-file">Выберите файл</label><input id="local-file" type="file" required></div>
+    <div class="dialog-actions"><button type="button" class="secondary" data-close>Отмена</button><button type="submit" class="primary">Добавить в список</button></div>
+  </form>
+</dialog>
+<dialog id="details-dialog" aria-labelledby="details-title">
+  <div class="dialog-head"><h2 id="details-title"></h2><button type="button" class="icon-button" data-close aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <p class="dialog-text" id="details-meta"></p>
+  <p class="dialog-text" id="details-summary"></p>
+  <button type="button" class="primary" id="download" hidden>Получить ссылку</button>
+  <a id="download-url" target="_blank" rel="noopener noreferrer" hidden>Скачать файл</a>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<template id="row-template">
+  <button type="button" class="file-row">
+    <span class="type-mark"></span><strong></strong><span class="file-meta size"></span>
+    <span class="file-meta added"></span><span class="open-symbol" aria-hidden="true">↗</span>
+  </button>
+</template>
+<script>
+  const tg = window.Telegram?.WebApp;
+  const initData = tg?.initData || "";
+  const telegramLaunch = Boolean(initData || (tg?.platform && tg.platform !== "unknown") ||
+    /(?:^#|&)tgWebApp(?:Data|Platform|Version)=/.test(location.hash));
+  const files = telegramLaunch ? [] : [
+    {name:"Договор на разработку.pdf",type:"PDF",bytes:2516582,date:"5 дек.",summary:"Объём работ, сроки и условия оплаты по проекту."},
+    {name:"Заметки к релизу.docx",type:"DOCX",bytes:188416,date:"4 дек.",summary:"Список изменений и план проверки перед релизом."},
+    {name:"Бюджет проекта.xlsx",type:"XLSX",bytes:98304,date:"3 дек.",summary:"План расходов, бюджет на разработку и ежемесячные расходы."},
+    {name:"Техническое задание.pdf",type:"PDF",bytes:1887437,date:"1 дек.",summary:"Требования к Telegram Mini App, загрузке файлов и поиску."},
+    {name:"Идеи для бота.txt",type:"TXT",bytes:12288,date:"29 нояб.",summary:"Идеи для уведомлений, семантического поиска и управления файлами."}
+  ];
+  const byId = (id) => document.getElementById(id);
+  const views = ["files","search","profile"];
+  const number = new Intl.NumberFormat("ru",{maximumFractionDigits:1});
+  const date = new Intl.DateTimeFormat("ru",{day:"numeric",month:"short"});
+  const uploadDialog = byId("upload-dialog");
+  const detailsDialog = byId("details-dialog");
+  let filter = "all";
+  let toastTimer;
+  let selectedFile;
+  let listVersion = 0;
+  let searchVersion = 0;
+
+  // The API and the Mini App are served from the same origin.
+  async function fileApi(path = "", options = {}) {
+    if (!initData) throw new Error("Откройте приложение заново через Telegram.");
+    const response = await fetch("/api/v1/files" + path, {
+      ...options,
+      headers: {Authorization: "tma " + initData},
+      mode: "same-origin", redirect: "error", cache: "no-store",
+    });
+    if (!response.ok) {
+      if ([401,403].includes(response.status)) throw new Error("Доступ отклонён. Откройте приложение заново через Telegram.");
+      throw new Error("API вернул ошибку " + response.status + ".");
+    }
+    return response;
+  }
+
+  function displayType(name) {
+    const dot = name.lastIndexOf(".");
+    const extension = dot > 0 ? name.slice(dot+1).toUpperCase() : "";
+    return extension && extension.length <= 8 ? extension : "Файл";
+  }
+
+  async function refreshFiles() {
+    const version = ++listVersion;
+    const status = byId("list-status");
+    status.hidden = false;
+    status.textContent = "Загружаем файлы…";
+    byId("retry-list").hidden = true;
+    try {
+      const data = await (await fileApi()).json();
+      const next = data.map(item => ({
+        id:item.id, name:item.name, type:displayType(item.name), bytes:item.size,
+        key:item.remote_storage_url, date:"", summary:item.file_type || "",
+      })).sort((a,b) => b.id - a.id);
+      if (version !== listVersion) return;
+      files.length = 0;
+      for (const file of next) files.push(file);
+      status.hidden = true;
+      updateFiles();
+    } catch (error) {
+      if (version !== listVersion) return;
+      status.textContent = "Не удалось получить список. " + error.message;
+      byId("retry-list").hidden = !initData;
+    }
+  }
+
+  async function searchArchive() {
+    const version = ++searchVersion;
+    const query = byId("query").value.trim();
+    const status = byId("search-status");
+    const results = byId("results");
+    results.replaceChildren();
+    results.hidden = true;
+    status.textContent = query ? "Ищем фрагменты…" : "";
+    if (!query) return;
+    try {
+      const data = await (await fileApi("/search?" + new URLSearchParams({query}))).json();
+      if (version !== searchVersion) return;
+      if (!Array.isArray(data)) throw new Error("API не вернул список фрагментов.");
+      for (const hit of data) {
+        const article = document.createElement("article");
+        article.className = "profile-card";
+        const title = document.createElement("strong");
+        title.textContent = hit.file_name;
+        const snippet = document.createElement("p");
+        snippet.textContent = hit.chunk_content;
+        article.append(title,snippet);
+        results.append(article);
+      }
+      results.hidden = !data.length;
+      status.textContent = data.length ? "Найдено фрагментов: " + data.length : "Совпадений нет.";
+    } catch (error) {
+      if (version === searchVersion) status.textContent = "Не удалось выполнить поиск. " + error.message;
+    }
+  }
+
+  function showView(name) {
+    for (const view of views) byId("view-" + view).hidden = view !== name;
+    for (const button of document.querySelectorAll("nav [data-view]")) {
+      if (button.dataset.view === name) button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    }
+    window.scrollTo(0,0);
+    if (name === "search") byId("query").focus({preventScroll:true});
+  }
+
+  function showFile(file) {
+    selectedFile = file;
+    byId("download-url").hidden = true;
+    byId("download-url").removeAttribute("href");
+    byId("download").hidden = !file.key;
+    byId("download").disabled = false;
+    byId("details-title").textContent = file.name;
+    byId("details-meta").textContent = [file.type,formatSize(file.bytes),file.date].filter(Boolean).join(" · ");
+    byId("details-summary").textContent = file.summary;
+    detailsDialog.showModal();
+  }
+
+  byId("recent-file").addEventListener("click", () => showFile(files[0]));
+  byId("download").addEventListener("click", async () => {
+    const file = selectedFile;
+    byId("download").disabled = true;
+    try {
+      const data = await (await fileApi("/" + encodeURIComponent(file.key))).json();
+      if (selectedFile !== file) return;
+      const url = new URL(data);
+      if (url.protocol !== "https:") throw new Error("Некорректная ссылка для скачивания.");
+      byId("download-url").href = url.href;
+      byId("download-url").hidden = false;
+      byId("download").hidden = true;
+    } catch (error) {
+      if (selectedFile === file) byId("details-summary").textContent = "Не удалось получить ссылку. " + error.message;
+    } finally {
+      if (selectedFile === file) byId("download").disabled = false;
+    }
+  });
+  byId("retry-list").addEventListener("click",refreshFiles);
+
+  function rows(container, items, emptyText) {
+    container.replaceChildren();
+    if (items.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = emptyText;
+      container.append(empty);
+      return;
+    }
+    for (const file of items) {
+      const row = byId("row-template").content.firstElementChild.cloneNode(true);
+      row.querySelector(".type-mark").textContent = file.type;
+      row.querySelector("strong").textContent = file.name;
+      row.querySelector(".size").textContent = formatSize(file.bytes);
+      row.querySelector(".added").textContent = file.date;
+      row.addEventListener("click", () => showFile(file));
+      container.append(row);
+    }
+  }
+
+  function updateFiles() {
+    byId("recent-name").textContent = files[0]?.name || "";
+    byId("recent-file").hidden = files.length === 0;
+    const items = filter === "all" ? files : files.filter(file => file.type === filter);
+    byId("file-count").textContent = "(" + items.length + ")";
+    const usedBytes = files.reduce((total,file) => total + file.bytes, 0);
+    byId("used-space").textContent = formatSize(usedBytes);
+    byId("usage").value = usedBytes;
+    for (const button of document.querySelectorAll("[data-filter]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+    }
+    rows(byId("files"),items,"Файлов этого формата пока нет.");
+  }
+
+  function searchFiles() {
+    const terms = byId("query").value.toLocaleLowerCase("ru").trim().split(/\s+/).filter(Boolean);
+    const results = byId("results");
+    results.hidden = terms.length === 0;
+    byId("search-status").textContent = terms.length ? "Результаты демопоиска" : "";
+    if (!terms.length) return;
+    const matches = files.filter(file => {
+      const haystack = [file.name,file.type,file.summary].join(" ").toLocaleLowerCase("ru");
+      return terms.every(term => haystack.includes(term));
+    });
+    rows(results,matches,"Совпадений нет. Попробуйте другое слово.");
+  }
+
+  function formatSize(bytes) {
+    if (bytes >= 1048576) return number.format(bytes / 1048576) + " МБ";
+    if (bytes >= 1024) return number.format(bytes / 1024) + " КБ";
+    return number.format(bytes) + " Б";
+  }
+
+  for (const button of document.querySelectorAll("[data-view]")) {
+    button.addEventListener("click", () => showView(button.dataset.view));
+  }
+  for (const button of document.querySelectorAll("[data-filter]")) {
+    button.addEventListener("click", () => {
+      filter = button.dataset.filter;
+      updateFiles();
+    });
+  }
+  for (const button of document.querySelectorAll("[data-close]")) {
+    button.addEventListener("click", () => button.closest("dialog").close());
+  }
+  document.querySelector("[data-upload]").addEventListener("click", () => uploadDialog.showModal());
+  byId("search-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (telegramLaunch) searchArchive();
+    else searchFiles();
+  });
+  byId("query").addEventListener("input", () => {
+    if (!telegramLaunch) return searchFiles();
+    searchVersion++;
+    byId("results").hidden = true;
+    byId("search-status").textContent = "";
+  });
+  byId("upload-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const file = byId("local-file").files[0];
+    if (!file) return;
+    if (telegramLaunch) {
+      const submit = form.querySelector('[type="submit"]');
+      if (submit.disabled) return;
+      const message = form.querySelector(".dialog-text");
+      submit.disabled = true;
+      message.textContent = "Загружаем файл…";
+      try {
+        const body = new FormData();
+        body.append("file",file);
+        await fileApi("",{method:"POST",body});
+        form.reset();
+        uploadDialog.close();
+        message.textContent = "Выберите файл для отправки в архив.";
+        filter = "all";
+        await refreshFiles();
+      } catch (error) {
+        message.textContent = "Не удалось загрузить файл. " + error.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+    files.unshift({
+      name:file.name,
+      type:displayType(file.name),
+      bytes:file.size,
+      date:date.format(new Date()),
+      summary:"Файл добавлен в локальный демосписок."
+    });
+    filter = "all";
+    updateFiles();
+    searchFiles();
+    uploadDialog.close();
+    event.currentTarget.reset();
+    const toast = byId("toast");
+    toast.textContent = "Файл добавлен в демосписок.";
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {toast.hidden = true;}, 3500);
+  });
+
+// Sample a continuous wire. The two returns and the open ends form one paper clip.
+  function clipPath() {
+    const points = [];
+    function line(x1, y1, x2, y2) {
+      const steps = Math.ceil(Math.hypot(x2-x1, y2-y1) * 100);
+      for (let i=0; i<=steps; i++) {
+        const t = i / steps;
+        points.push([x1 + (x2-x1)*t, y1 + (y2-y1)*t]);
+      }
+    }
+    function arc(cx, cy, radius, start, end) {
+      const steps = Math.ceil(Math.abs(end-start)*radius*100);
+      for (let i=0; i<=steps; i++) {
+        const a = start + (end-start)*i/steps;
+        points.push([cx + Math.cos(a)*radius, cy + Math.sin(a)*radius]);
+      }
+    }
+    line(-.075,-.48,-.075,.56);
+    arc(.12,.56,.195,Math.PI,0);
+    line(.315,.56,.315,-.73);
+    arc(-.09,-.73,.405,0,-Math.PI);
+    line(-.495,-.73,-.495,.63);
+    arc(.045,.63,.54,Math.PI,0);
+    line(.585,.63,.585,-.30);
+    return points;
+  }
+
+  const clipCanvas = byId("art");
+  const clipContext = clipCanvas.getContext("2d");
+  const wire = clipPath();
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let pixels = [];
+  let pointer = null;
+  let frame = 0;
+  let dotPitch = 3;
+
+  function paintClip() {
+    frame = 0;
+    clipContext.clearRect(0,0,clipCanvas.clientWidth,clipCanvas.clientHeight);
+    for (const {x,y,size,color} of pixels) {
+      let dx = 0, dy = 0;
+      if (pointer && !reduceMotion.matches) {
+        const vx = x-pointer.x, vy = y-pointer.y;
+        const distance = Math.hypot(vx,vy);
+        const strength = Math.max(0,1-distance/(dotPitch*19));
+        dx = vx * strength * strength * .95;
+        dy = vy * strength * strength * .95;
+      }
+      clipContext.fillStyle = color;
+      clipContext.fillRect(x+dx-size/2,y+dy-size/2,size,size);
+    }
+  }
+
+  function buildClip() {
+    const {width,height} = clipCanvas.getBoundingClientRect();
+    if (!width || !height || !clipContext) return;
+    const dpr = Math.min(devicePixelRatio || 1,2);
+    clipCanvas.width = Math.round(width*dpr);
+    clipCanvas.height = Math.round(height*dpr);
+    clipContext.setTransform(dpr,0,0,dpr,0,0);
+    const scale = Math.min(width/2.08,height/2.40);
+    const radius = scale*.134;
+    const angle = -.59;
+    dotPitch = Math.max(1.7,scale*.023);
+    const columns = Math.ceil(width/dotPitch);
+    const cells = new Map();
+    for (const [px,py] of wire) {
+      const x = width*.50 + (px*Math.cos(angle)-py*Math.sin(angle))*scale;
+      const y = height*.49 + (px*Math.sin(angle)+py*Math.cos(angle))*scale;
+      for (let j=Math.ceil((y-radius)/dotPitch); j<=(y+radius)/dotPitch; j++) {
+        for (let i=Math.ceil((x-radius)/dotPitch); i<=(x+radius)/dotPitch; i++) {
+          const nx=(i*dotPitch-x)/radius, ny=(j*dotPitch-y)/radius;
+          const depth = 1 - nx*nx - ny*ny;
+          if (depth <= 0) continue;
+          const key = j*columns+i;
+          const old = cells.get(key);
+          if (!old || depth > old.depth) cells.set(key,{i,j,nx,ny,depth});
+        }
+      }
+    }
+    pixels = [];
+    for (const {i,j,nx,ny,depth} of cells.values()) {
+      const nz = Math.sqrt(depth);
+      const light = Math.max(0,-nx*.54-ny*.56+nz*.63);
+      const edge = Math.pow(1-nz,2);
+      const grain = .5+.5*Math.sin(i*12.98+j*7.23);
+      const stripe = Math.pow(Math.max(0,1-Math.abs(light-.94)*9),2.1);
+      const brightness = .17+.75*light+.28*edge;
+      const highlight = stripe*(.65+.35*grain);
+      const r = Math.round(18+51*brightness+162*highlight);
+      const g = Math.round(23+68*brightness+145*highlight);
+      const b = Math.min(255,Math.round(75+172*brightness+32*highlight));
+      const size = dotPitch*Math.min(.98,.34+.53*brightness+.22*highlight+.09*grain);
+      pixels.push({x:i*dotPitch,y:j*dotPitch,size,color:"rgb("+r+","+g+","+b+")"});
+    }
+    paintClip();
+  }
+
+  function setPointer(event) {
+    if (event && (event.pointerType === "touch" || reduceMotion.matches)) return;
+    const bounds = clipCanvas.getBoundingClientRect();
+    pointer = event ? {x:event.clientX-bounds.left, y:event.clientY-bounds.top} : null;
+    if (!frame) frame = requestAnimationFrame(paintClip);
+  }
+  clipCanvas.addEventListener("pointermove",setPointer);
+  clipCanvas.addEventListener("pointerleave",() => setPointer(null));
+  new ResizeObserver(buildClip).observe(clipCanvas);
+  updateFiles();
+  if (telegramLaunch) {
+    document.querySelector(".demo-label").textContent = "Telegram";
+    document.querySelector(".profile-card > p").textContent = "Объём файлов";
+    document.querySelector(".storage-total span").hidden = true;
+    byId("usage").hidden = true;
+    byId("used-space").textContent = "—";
+    byId("files").replaceChildren();
+    uploadDialog.querySelector(".dialog-text").textContent = "Выберите файл для отправки в архив.";
+    uploadDialog.querySelector('[type="submit"]').textContent = "Загрузить";
+    tg?.ready();
+    tg?.expand();
+    refreshFiles();
+  }
+</script>
+</body>
+</html>

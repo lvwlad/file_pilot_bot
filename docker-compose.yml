@@ -1,0 +1,50 @@
+services:
+  bot:
+    build: .
+    env_file:
+      - .env
+    environment:
+      EMBED_MODEL: &embed_model qwen3-embedding:0.6b
+      OLLAMA_URL: http://127.0.0.1:11435
+    network_mode: host
+    depends_on:
+      ollama:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    volumes:
+      - model-cache:/root/.cache
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      EMBED_MODEL: *embed_model
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama serve &
+        server=$$!
+        trap 'kill "$$server" 2>/dev/null || true' EXIT
+        trap 'exit 0' TERM INT
+        until ollama list >/dev/null 2>&1; do
+          kill -0 "$$server" || exit 1
+          sleep 1
+        done
+        ollama show "$$EMBED_MODEL" >/dev/null 2>&1 || ollama pull "$$EMBED_MODEL"
+        wait "$$server"
+    ports:
+      - "127.0.0.1:11435:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$$EMBED_MODEL\" >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20m
+    init: true
+    restart: unless-stopped
+
+volumes:
+  model-cache:
+  ollama-models:
