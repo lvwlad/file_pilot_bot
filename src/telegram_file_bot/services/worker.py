@@ -23,23 +23,23 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 
 
 TEXT_EXTENSIONS = {
-    ".txt",
-    ".md",
-    ".py",
-    ".js",
-    ".ts",
-    ".json",
-    ".yaml",
-    ".yml",
-    ".csv",
-    ".html",
-    ".css",
-    ".sql",
-    ".sh",
-    ".log",
-    ".xml",
-    ".toml",
-    ".ini",
+    "txt",
+    "md",
+    "py",
+    "js",
+    "ts",
+    "json",
+    "yaml",
+    "yml",
+    "csv",
+    "html",
+    "css",
+    "sql",
+    "sh",
+    "log",
+    "xml",
+    "toml",
+    "ini",
 }
 
 TEXT_MIME_TYPES = {
@@ -100,15 +100,15 @@ class Worker:
         )
         self.converter.initialize_pipeline(InputFormat.PDF)  
 
-    def chunk_text(self, text: str, chunk_size: int, overlap: int) -> list[TextChunk]:
+    def chunk_text(self, text: str, chunk_size: int = 2000, overlap: int = 200) -> list[TextChunk]:
         chunks = []
         for start in range(0, len(text), chunk_size):
             if start > 0:
                 start = start - overlap
             end = start + chunk_size
             if end > len(text):
-                break
-            chunk = TextChunk(text[start:start + chunk_size])
+                chunk = TextChunk(text[start:len(text)])
+            chunk = TextChunk(text[start:end])
             chunks.append(chunk)
         return chunks
 
@@ -122,7 +122,7 @@ class Worker:
         ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
         if ext in TEXT_EXTENSIONS and mime_type in TEXT_MIME_TYPES:
             text = await asyncio.to_thread(file_obj.read)
-            text.decode("utf-8", errors="replace")
+            text = text.decode("utf-8", errors="replace")
             chunks = await asyncio.to_thread(self.chunk_text, text=text)
             return chunks
         
@@ -170,33 +170,41 @@ class Worker:
             await session.commit()
 
     async def upload_file_app(self, user_id: int, file: UploadFile):
-            data = await file.read()
-            name = await self.file_service.upload_file(BytesIO(data))
-            file_obj = File(file_type = file.content_type,
-                        size = len(data),
-                        name=file.filename,
-                        remote_storage_url = name,
-                        user_id = user_id
-                        )
+        data = await file.read()
+        with BytesIO(data) as upload_stream:
+            name = await self.file_service.upload_file(upload_stream)
 
-            async with session_factory.begin() as session:
+        file_obj = File(
+            file_type=file.content_type,
+            size=len(data),
+            name=file.filename,
+            remote_storage_url=name,
+            user_id=user_id,
+        )
 
-                user = await session.get(User, user_id)
-                user.storage_used = user.storage_used + len(data)
-                session.add(file_obj)
+        async with session_factory.begin() as session:
+            user = await session.get(User, user_id)
+            user.storage_used = user.storage_used + len(data)
+            session.add(file_obj)
+            await session.flush()
+
+            with BytesIO(data) as chunk_stream:
+                chunks = await self.chunking(
+                    file.filename, file.content_type, chunk_stream
+                )
+            if not chunks:
+                return
+            vectors = await self.rag.vectorize(chunks)
+
+            for v in vectors:
+                chunk = Chunk(
+                    chunk_content=v["chunk_content"],
+                    vector=v["vector"],
+                    file_id=file_obj.id,
+                )
+                session.add(chunk)
                 await session.flush()
-
-                chunks = await self.chunking(file.filename, BytesIO(data))
-                vectors = await self.rag.vectorize(chunks)
-                for v in vectors:
-                    chunk = Chunk(
-                        chunk_content = v["chunk_content"],
-                        vector = v["vector"],
-                        file_id = file_obj.id
-                    )
-                    session.add(chunk)
-                    await session.flush()
-                await session.commit()
+            await session.commit()
 
 
 

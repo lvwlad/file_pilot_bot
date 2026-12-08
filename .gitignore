@@ -14,3 +14,8 @@ wheels/
 
 
 .env
+
+
+.gitignore
+.dockerignore
+
