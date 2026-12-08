@@ -1,0 +1,5 @@
+kontur.nocloud.pro {
+	@home path /
+	rewrite @home /static/index.html
+	reverse_proxy api:5000
+}

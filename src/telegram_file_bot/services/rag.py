@@ -13,19 +13,20 @@ class RAG:
         self.client = Client(getenv("OLLAMA_URL"))
 
 
-    def vectorize(self, chunks):
-        '''Agrs:
-            chunks: iterable object
-        '''
+    async def vectorize(self, chunks, batch_size: int = 32):
+        texts = [c.text for c in chunks]
         vectors = []
-        for c in chunks:
-            response = self.client.embed(model = self.model, input = c.text)
-            v = {"chunk_content": c.text,
-                 "vector": response.embeddings
-                 }
-            vectors.append(v)
-        return vectors
-
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i:i + batch_size]
+            response = await asyncio.to_thread(
+                self.client.embed, model=self.model, input=batch
+            )
+            vectors.extend(response.embeddings)   # extend, а не append
+        return [
+            {"chunk_content": t, "vector": v}
+            for t, v in zip(texts, vectors, strict=True)
+        ]
+    
     async def search(
         self,
         session: AsyncSession,

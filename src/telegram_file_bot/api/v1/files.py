@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, Depends, UploadFile, Path
+from fastapi import APIRouter, Body, Depends, UploadFile, Path, HTTPException
 from fastapi.responses import StreamingResponse
 from telegram_file_bot.db.database import get_session
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +18,7 @@ async def get_files(user_id: int = Body(), session: AsyncSession = Depends(get_s
     return files
 
 
-@router.post(path="/files/upload", response_model=Files)
+@router.post(path="/files/upload")
 async def upload_file(file: UploadFile, user_id: int = Body()):
     await worker.upload_file_app(user_id, file)
     return {"message": "file was stored"}
@@ -29,8 +29,11 @@ async def search(user_id: int = Body(), query: str = Body(), session: AsyncSessi
     return result
 
 @router.get(path="/files/{s3_name}")
-async def get_downloaded_link(s3_name: str = Path()):
-    return worker.file_service.generate_url(s3_name)
+async def get_downloaded_link(s3_name: str = Path(), session: AsyncSession = Depends(get_session)):
+    file = await session.scalar(select(File).where(File.remote_storage_url == s3_name))
+    if file is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    return worker.file_service.generate_url(s3_name, file.name)
 
 
 

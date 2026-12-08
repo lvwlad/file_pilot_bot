@@ -1,5 +1,7 @@
 import asyncio
 import os
+import logging
+import sys
 
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import SimpleEventIsolation
@@ -18,6 +20,7 @@ async def configure_bot(bot: Bot) -> None:
         BotCommand(command="profile", description="Посмотреть данные профиля"),
         BotCommand(command="upload", description="Загрузить файл до 20 МБ"),
         BotCommand(command="files", description="Получить список моих файлов"),
+        BotCommand(command="search", description="Найти файлы по их содержимому"),
     ])
 
 async def main() -> None:
@@ -34,4 +37,5 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     asyncio.run(main())

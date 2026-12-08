@@ -162,6 +162,89 @@ dialog::backdrop {background:#000c}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {transition:none!important}
 }
+.preview-link {display:inline-flex;align-items:center;min-height:44px;color:var(--light-blue);text-underline-offset:3px}
+
+/* Mini App: Telegram supplies the surface colours, controls and screen insets. */
+html[data-layout="telegram"] {
+  color-scheme:light;
+  --surface:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+  --black:var(--tg-theme-secondary-bg-color,#f0f1f5);
+  --paper:var(--tg-theme-text-color,#20232a);
+  --subtle:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color,#636974));
+  --blue:var(--tg-theme-button-color,#286ed7);
+  --light-blue:var(--tg-theme-link-color,#2768c9);
+  --button-text:var(--tg-theme-button-text-color,#fff);
+  --rule:var(--tg-theme-section-separator-color,color-mix(in srgb,var(--paper) 15%,var(--surface)));
+  --safe-bottom:max(env(safe-area-inset-bottom),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
+  --gutter:16px;
+  font-family:-apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;
+}
+html[data-layout="telegram"][data-scheme="dark"] {
+  color-scheme:dark;
+  --surface:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#20232a));
+  --black:var(--tg-theme-secondary-bg-color,#121418);
+  --paper:var(--tg-theme-text-color,#f2f3f5);
+  --subtle:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color,#acb1bc));
+  --blue:var(--tg-theme-button-color,#5887e8);
+  --light-blue:var(--tg-theme-link-color,#8eb2ff);
+}
+[data-layout="telegram"] body {
+  padding-top:max(env(safe-area-inset-top),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
+  padding-inline:max(env(safe-area-inset-left),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px))) max(env(safe-area-inset-right),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
+}
+[data-layout="telegram"] .layout {max-width:680px}
+[data-layout="telegram"] .masthead {display:none}
+[data-layout="telegram"] .hero {height:155px}
+[data-layout="telegram"] .hero>.folio {top:18px;font-family:inherit;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+[data-layout="telegram"] .illustration {inset:7px 0 7px 64%}
+[data-layout="telegram"] .hero-copy {inset:43px auto 10px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;max-width:64%}
+[data-layout="telegram"] .hero h1 {order:-1;font-size:clamp(44px,9vw,62px);font-weight:620;letter-spacing:-.063em;line-height:1}
+[data-layout="telegram"] .title-stop {background:#4963ff;width:.13em;height:.13em}
+[data-layout="telegram"] .recent-file {margin:3px 0 0;font-family:inherit;font-size:14px;max-width:100%;letter-spacing:0}
+[data-layout="telegram"] .recent-file small {font:inherit;font-size:11px;color:var(--subtle)}
+[data-layout="telegram"] .recent-file span {color:var(--light-blue);text-decoration:none}
+[data-layout="telegram"] .upload-band {width:calc(100% - 2*var(--gutter));margin:0 auto;min-height:47px;border-radius:12px;justify-content:center;gap:8px;font-size:16px;line-height:1.25;font-weight:600;letter-spacing:0;padding:12px;color:var(--button-text)}
+[data-layout="telegram"] .band-plus {order:-1;width:14px;height:14px}
+[data-layout="telegram"] .library,[data-layout="telegram"] .subview {padding:22px var(--gutter) calc(82px + var(--safe-bottom))}
+[data-layout="telegram"] h2 {font-size:20px;letter-spacing:-.03em;font-weight:650}
+[data-layout="telegram"] .section-title {align-items:baseline;gap:7px}
+[data-layout="telegram"] .count {font-family:inherit;font-size:13px;color:var(--subtle)}
+[data-layout="telegram"] .search-link {color:var(--light-blue);font-size:0;width:44px;justify-content:center}
+[data-layout="telegram"] .filters {gap:0;justify-content:space-between;border:0;background:var(--surface);border-radius:12px;padding:3px;margin:3px 0 12px}
+[data-layout="telegram"] .filters button {font-family:inherit;font-weight:550;font-size:13px;flex:1;min-width:0;min-height:42px}
+[data-layout="telegram"] .filters button[aria-pressed="true"] {background:var(--black);border-radius:9px;color:var(--paper)}
+[data-layout="telegram"] .filters button::after,[data-layout="telegram"] .list-head {display:none}
+[data-layout="telegram"] .file-list {border-radius:15px;overflow:hidden;background:var(--surface)}
+[data-layout="telegram"] .file-row {padding:9px 13px;grid-template-columns:42px minmax(0,1fr) 12px;grid-template-rows:auto auto;gap:2px 11px;min-height:65px;border:0}
+[data-layout="telegram"] .file-row+.file-row {border-top:1px solid var(--rule)}
+[data-layout="telegram"] .file-row:hover {background:color-mix(in srgb,var(--surface) 95%,var(--paper))}
+[data-layout="telegram"] .type-mark {grid-area:1/1/3/2;display:grid;place-items:center;align-self:center;width:40px;height:43px;background:color-mix(in srgb,var(--light-blue) 11%,var(--surface));color:var(--light-blue);border:0;border-radius:5px 12px 5px 5px;font:600 10px/1 var(--mono);letter-spacing:0;padding:0}
+[data-layout="telegram"] .file-row strong {grid-area:1/2;align-self:end;font-size:16px;font-weight:550;letter-spacing:-.02em;overflow-wrap:anywhere;white-space:normal}
+[data-layout="telegram"] .size {grid-area:2/2;align-self:start;text-align:left;font-family:inherit;font-size:13px}
+[data-layout="telegram"] .added {display:none}
+[data-layout="telegram"] .open-symbol {grid-area:1/3/3/4;display:block;font-size:0;color:var(--subtle)}
+[data-layout="telegram"] .open-symbol::after {content:"›";font-size:19px}
+[data-layout="telegram"] .bottom-nav {display:grid;position:fixed;z-index:2;inset:auto 0 0;background:var(--surface);border-top:1px solid var(--rule);grid-template-columns:repeat(3,minmax(0,200px));justify-content:center;padding:0 max(12px,var(--tg-safe-area-inset-right,0px)) var(--safe-bottom) max(12px,var(--tg-safe-area-inset-left,0px))}
+[data-layout="telegram"] .bottom-nav button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;font-size:11px;font-weight:550;color:var(--subtle)}
+[data-layout="telegram"] .bottom-nav .icon {width:20px;height:20px}
+[data-layout="telegram"] .bottom-nav button[aria-current="page"] {color:var(--light-blue)}
+[data-layout="telegram"] .bottom-nav button::before {display:none}
+[data-layout="telegram"] .view-heading {padding:2px 0 16px}
+[data-layout="telegram"] .view-heading .folio {display:none}
+[data-layout="telegram"] .view-heading h1 {font-size:34px;font-weight:650;letter-spacing:-.045em}
+[data-layout="telegram"] .search-form {border:0;background:var(--surface);padding:4px 4px 4px 12px;border-radius:12px}
+[data-layout="telegram"] .search-input {font-size:16px}
+[data-layout="telegram"] .search-input::placeholder {color:var(--subtle)}
+[data-layout="telegram"] .primary,[data-layout="telegram"] .secondary {border-radius:10px}
+[data-layout="telegram"] .primary {color:var(--button-text);background:var(--blue)}
+[data-layout="telegram"] .profile-card {padding:16px;border:0;border-radius:14px;background:var(--surface)}
+[data-layout="telegram"] .file-list .profile-card+.profile-card {border-top:1px solid var(--rule);border-radius:0}
+[data-layout="telegram"] .file-list .empty,[data-layout="telegram"] #list-status {padding:14px;margin:0}
+[data-layout="telegram"] dialog {background:var(--surface);border:0;border-radius:18px;max-height:calc(var(--tg-viewport-stable-height,100dvh) - 48px)}
+[data-layout="telegram"] dialog h2 {font-size:22px}
+[data-layout="telegram"] dialog .dialog-text {margin:12px 0}
+[data-layout="telegram"] dialog #download-url {color:var(--light-blue)}
+[data-layout="telegram"] .toast {bottom:calc(62px + var(--safe-bottom))}
 </style>
 </head>
 <body>
@@ -232,6 +315,7 @@ dialog::backdrop {background:#000c}
     <section id="view-profile" class="view subview" aria-labelledby="profile-title" hidden>
       <div class="view-heading"><p class="folio">Личное хранилище</p><h1 id="profile-title">Профиль</h1></div>
       <div class="profile-card"><p>Занято в демохранилище</p><div class="storage-total"><strong id="used-space"></strong><span> / 500 МБ</span></div><progress id="usage" max="524288000" value="0" aria-label="Использование хранилища"></progress></div>
+      <a class="preview-link" id="layout-preview" href="?preview=telegram">Посмотреть оформление Telegram</a>
     </section>
   </main>
 </div>
@@ -265,8 +349,33 @@ dialog::backdrop {background:#000c}
 <script>
   const tg = window.Telegram?.WebApp;
   const initData = tg?.initData || "";
+  const launchUser = new URLSearchParams(initData).get("user");
+  let userId;
+  try { userId = JSON.parse(launchUser)?.id; } catch { /* Missing or malformed Telegram launch data. */ }
   const telegramLaunch = Boolean(initData || (tg?.platform && tg.platform !== "unknown") ||
     /(?:^#|&)tgWebApp(?:Data|Platform|Version)=/.test(location.hash));
+  const previewLayout = !telegramLaunch && new URLSearchParams(location.search).get("preview") === "telegram";
+  if (telegramLaunch || previewLayout) {
+    const root = document.documentElement;
+    root.dataset.layout = "telegram";
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+    function syncTheme() {
+      root.dataset.scheme = (telegramLaunch && tg?.colorScheme) || (systemTheme.matches ? "dark" : "light");
+      const surface = getComputedStyle(root).getPropertyValue("--black").trim();
+      document.querySelector('meta[name="theme-color"]').content = surface;
+      if (telegramLaunch && tg?.isVersionAtLeast?.("6.1")) tg.setHeaderColor("secondary_bg_color");
+      if (telegramLaunch && tg?.isVersionAtLeast?.("7.10")) tg.setBottomBarColor("bg_color");
+    }
+    syncTheme();
+    systemTheme.addEventListener?.("change",syncTheme);
+    if (telegramLaunch) tg?.onEvent?.("themeChanged",syncTheme);
+    const link = document.getElementById("layout-preview");
+    link.hidden = telegramLaunch;
+    if (previewLayout) {
+      link.href = location.pathname;
+      link.textContent = "Вернуться к веб-версии";
+    }
+  }
   const files = telegramLaunch ? [] : [
     {name:"Договор на разработку.pdf",type:"PDF",bytes:2516582,date:"5 дек.",summary:"Объём работ, сроки и условия оплаты по проекту."},
     {name:"Заметки к релизу.docx",type:"DOCX",bytes:188416,date:"4 дек.",summary:"Список изменений и план проверки перед релизом."},
@@ -280,6 +389,19 @@ dialog::backdrop {background:#000c}
   const date = new Intl.DateTimeFormat("ru",{day:"numeric",month:"short"});
   const uploadDialog = byId("upload-dialog");
   const detailsDialog = byId("details-dialog");
+  let activeView = "files";
+  const backButton = telegramLaunch && tg?.isVersionAtLeast?.("6.1") ? tg.BackButton : null;
+  function syncBackButton() {
+    if (!backButton) return;
+    if (activeView !== "files" || uploadDialog.open || detailsDialog.open) backButton.show();
+    else backButton.hide();
+  }
+  backButton?.onClick(() => {
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) dialog.close();
+    else showView("files");
+  });
+  for (const dialog of [detailsDialog,uploadDialog]) dialog.addEventListener("close",syncBackButton);
   let filter = "all";
   let toastTimer;
   let selectedFile;
@@ -288,10 +410,10 @@ dialog::backdrop {background:#000c}
 
   // The API and the Mini App are served from the same origin.
   async function fileApi(path = "", options = {}) {
-    if (!initData) throw new Error("Откройте приложение заново через Telegram.");
+    if (!Number.isSafeInteger(userId) || userId <= 0) throw new Error("Откройте приложение заново через Telegram.");
     const response = await fetch("/api/v1/files" + path, {
       ...options,
-      headers: {Authorization: "tma " + initData},
+      headers: {...options.headers, Authorization: "tma " + initData},
       mode: "same-origin", redirect: "error", cache: "no-store",
     });
     if (!response.ok) {
@@ -314,7 +436,9 @@ dialog::backdrop {background:#000c}
     status.textContent = "Загружаем файлы…";
     byId("retry-list").hidden = true;
     try {
-      const data = await (await fileApi()).json();
+      const data = await (await fileApi("", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(userId),
+      })).json();
       const next = data.map(item => ({
         id:item.id, name:item.name, type:displayType(item.name), bytes:item.size,
         key:item.remote_storage_url, date:"", summary:item.file_type || "",
@@ -341,7 +465,9 @@ dialog::backdrop {background:#000c}
     status.textContent = query ? "Ищем фрагменты…" : "";
     if (!query) return;
     try {
-      const data = await (await fileApi("/search?" + new URLSearchParams({query}))).json();
+      const data = await (await fileApi("/search", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({user_id:userId,query}),
+      })).json();
       if (version !== searchVersion) return;
       if (!Array.isArray(data)) throw new Error("API не вернул список фрагментов.");
       for (const hit of data) {
@@ -362,6 +488,8 @@ dialog::backdrop {background:#000c}
   }
 
   function showView(name) {
+    activeView = name;
+    syncBackButton();
     for (const view of views) byId("view-" + view).hidden = view !== name;
     for (const button of document.querySelectorAll("nav [data-view]")) {
       if (button.dataset.view === name) button.setAttribute("aria-current","page");
@@ -381,6 +509,7 @@ dialog::backdrop {background:#000c}
     byId("details-meta").textContent = [file.type,formatSize(file.bytes),file.date].filter(Boolean).join(" · ");
     byId("details-summary").textContent = file.summary;
     detailsDialog.showModal();
+    syncBackButton();
   }
 
   byId("recent-file").addEventListener("click", () => showFile(files[0]));
@@ -468,7 +597,10 @@ dialog::backdrop {background:#000c}
   for (const button of document.querySelectorAll("[data-close]")) {
     button.addEventListener("click", () => button.closest("dialog").close());
   }
-  document.querySelector("[data-upload]").addEventListener("click", () => uploadDialog.showModal());
+  document.querySelector("[data-upload]").addEventListener("click", () => {
+    uploadDialog.showModal();
+    syncBackButton();
+  });
   byId("search-form").addEventListener("submit", event => {
     event.preventDefault();
     if (telegramLaunch) searchArchive();
@@ -494,7 +626,8 @@ dialog::backdrop {background:#000c}
       try {
         const body = new FormData();
         body.append("file",file);
-        await fileApi("",{method:"POST",body});
+        body.append("user_id",String(userId));
+        await fileApi("/upload",{method:"POST",body});
         form.reset();
         uploadDialog.close();
         message.textContent = "Выберите файл для отправки в архив.";

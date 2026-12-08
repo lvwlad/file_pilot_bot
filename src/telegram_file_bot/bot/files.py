@@ -31,6 +31,9 @@ router = Router(name = "files_operations")
 class UploadSteps(StatesGroup):
     upload = State()
 
+class SearchSteps(StatesGroup):
+    search = State()
+
 
 @router.message(Command("cancel"))
 async def cancel(message: Message, state: FSMContext):
@@ -45,6 +48,7 @@ async def start_upload(message: Message, state: FSMContext):
 
 @router.message(UploadSteps.upload,F.document | F.photo | F.video | F.audio)
 async def upload(message: Message, state: FSMContext, bot: Bot, session: AsyncSession) -> None:
+    await message.answer("Начинаю загрузку!")
     query = select(User.id).where(User.id == message.from_user.id)
     response = await session.execute(query)
     user_id = response.scalar_one_or_none()
@@ -93,6 +97,29 @@ async def get_file_list(message: Message, session: AsyncSession):
             parse_mode=ParseMode.HTML,
         )
 
+@router.message(Command("search"))
+async def start_search(message: Message, state: FSMContext):
+    await message.answer("Напиши запроса по которому я найду твой файл")
+    await state.set_state(SearchSteps.search)
+
+@router.message(SearchSteps.search, F.text)
+async def search_file(message: Message, state: FSMContext, session: AsyncSession):
+    results = await worker.rag.search(
+        session=session, query=message.text, user_id=message.from_user.id
+    )
+    await state.clear()
+    if not results:
+        await message.answer("Ничего не нашёл 🤷")
+        return
+    names = list(dict.fromkeys(r["file_name"] for r in results))  # без дублей
+    response = json.dumps(names, ensure_ascii=False, indent=2)
+    await message.answer(
+        f'Найденные файлы:\n<pre><code class="language-json">{escape(response, quote=False)}</code></pre>',
+        parse_mode=ParseMode.HTML,
+    )
+
+
+    
 
 
 

@@ -1,19 +1,75 @@
+x-app: &app
+  image: telegram_file_bot-bot:latest
+  env_file: .env
+  deploy:
+    resources:
+      limits:
+        cpus: '2.0'
+  environment:
+    DATABASE_URL: postgresql+asyncpg://filebot:${FILEBOT_DB_PASSWORD:?set FILEBOT_DB_PASSWORD in .env}@db:5432/filebot
+    OLLAMA_URL: http://ollama:11434
+    EMBED_MODEL: &embed_model ${EMBED_MODEL:-qwen3-embedding:0.6b}
+  init: true
+
+x-runtime: &runtime
+  <<: *app
+  pull_policy: never
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    ollama:
+      condition: service_healthy
+  volumes:
+    - model-cache:/root/.cache
+  restart: unless-stopped
+
 services:
-  bot:
-    build: .
-    env_file:
-      - .env
-    environment:
-      EMBED_MODEL: &embed_model qwen3-embedding:0.6b
-      OLLAMA_URL: http://127.0.0.1:11435
-    network_mode: host
+  caddy:
+    image: caddy:2-alpine
     depends_on:
-      ollama:
-        condition: service_healthy
-    init: true
-    restart: unless-stopped
+      api:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
     volumes:
-      - model-cache:/root/.cache
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: filebot
+      POSTGRES_USER: filebot
+      POSTGRES_PASSWORD: ${FILEBOT_DB_PASSWORD:?set FILEBOT_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "filebot", "-d", "filebot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  bot:
+    <<: *runtime
+
+  api:
+    <<: *runtime
+    working_dir: /app/src/telegram_file_bot
+    command: ["uvicorn", "telegram_file_bot.main:app", "--host", "0.0.0.0", "--port", "5000"]
+    ports:
+      - "127.0.0.1:5000:5000"
 
   ollama:
     image: ollama/ollama:latest
@@ -48,3 +104,6 @@ services:
 volumes:
   model-cache:
   ollama-models:
+  postgres-data:
+  caddy-data:
+  caddy-config:

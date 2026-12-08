@@ -2,6 +2,7 @@ from multiprocessing import Process, Value
 from docling.document_converter import DocumentConverter
 from docling.datamodel.base_models import DocumentStream
 from docling.chunking import HybridChunker
+from  docling.exceptions import ConversionError
 from io import BytesIO
 import asyncio
 from aiogram.types import Document
@@ -14,22 +15,127 @@ from sqlalchemy import select
 from fastapi import UploadFile
 
 
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
+from docling.datamodel.accelerator_options import AcceleratorOptions, AcceleratorDevice
+from docling.document_converter import DocumentConverter, PdfFormatOption
+
+
+
+TEXT_EXTENSIONS = {
+    ".txt",
+    ".md",
+    ".py",
+    ".js",
+    ".ts",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".csv",
+    ".html",
+    ".css",
+    ".sql",
+    ".sh",
+    ".log",
+    ".xml",
+    ".toml",
+    ".ini",
+}
+
+TEXT_MIME_TYPES = {
+    "text/plain",
+    "text/markdown",
+    "text/x-markdown",
+    "text/x-python",
+    "application/x-python-code",
+    "text/x-script.python",
+    "text/javascript",
+    "application/javascript",
+    "text/typescript",
+    "application/typescript",
+    "application/x-typescript",
+    "application/json",
+    "text/json",
+    "application/yaml",
+    "text/yaml",
+    "text/x-yaml",
+    "application/x-yaml",
+    "text/csv",
+    "application/csv",
+    "text/html",
+    "text/css",
+    "application/sql",
+    "text/x-sql",
+    "text/sql",
+    "application/x-sh",
+    "text/x-shellscript",
+    "application/x-shellscript",
+    "text/x-log",
+    "application/xml",
+    "text/xml",
+    "application/toml",
+    "text/x-toml",
+    "text/x-ini",
+}
+
+class TextChunk:
+    def __init__(self,text:str):
+        self.text = text
+
+
+
 class Worker:
 
-    converter = DocumentConverter()
     chunker = HybridChunker()
     file_service = FileService()
     rag = RAG()
+
+    def __init__(self):
+        opts = PdfPipelineOptions()
+        opts.do_ocr = False                                      
+        opts.table_structure_options.mode = TableFormerMode.FAST 
+        opts.accelerator_options = AcceleratorOptions(num_threads=8, device=AcceleratorDevice.CPU)
+        self.converter = DocumentConverter(
+            format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)}
+        )
+        self.converter.initialize_pipeline(InputFormat.PDF)  
+
+    def chunk_text(self, text: str, chunk_size: int, overlap: int) -> list[TextChunk]:
+        chunks = []
+        for start in range(0, len(text), chunk_size):
+            if start > 0:
+                start = start - overlap
+            end = start + chunk_size
+            if end > len(text):
+                break
+            chunk = TextChunk(text[start:start + chunk_size])
+            chunks.append(chunk)
+        return chunks
+
+
+        
     
 
-    def chunking(self, file_name:str, file_obj: BytesIO):
+    async def chunking(self, file_name:str, mime_type: str, file_obj: BytesIO):
         '''return iterable object which contains chunks'''
         file_obj.seek(0)
-        doc = DocumentStream(name = file_name, stream = file_obj)
-        converted_doc = self.converter.convert(doc)
-        chunks = list(self.chunker.chunk(dl_doc=converted_doc.document))
+        ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
+        if ext in TEXT_EXTENSIONS and mime_type in TEXT_MIME_TYPES:
+            text = await asyncio.to_thread(file_obj.read)
+            text.decode("utf-8", errors="replace")
+            chunks = await asyncio.to_thread(self.chunk_text, text=text)
+            return chunks
+        
+        try:
+            doc = DocumentStream(name = file_name, stream = file_obj)
+            converted_doc = await asyncio.to_thread(self.converter.convert, doc)
+        except ConversionError:
+            return None
+        else:
+            return await asyncio.to_thread(
+                lambda: list(self.chunker.chunk(dl_doc=converted_doc.document))
+            )
 
-        return chunks
     
     async def upload_file_to_db(self, user_id: int, doc: Document, file_obj: BytesIO):
         with BytesIO(file_obj.getvalue()) as upload_stream:
@@ -48,11 +154,15 @@ class Worker:
             user.storage_used = user.storage_used + doc.file_size
             session.add(file)
             await session.flush()
-            vectors = self.rag.vectorize(self.chunking(doc.file_name, file_obj))
+            chunks = await self.chunking(doc.file_name, doc.mime_type, file_obj)
+            if not chunks:
+                return 
+            vectors = await self.rag.vectorize(chunks)
+
             for v in vectors:
                 chunk = Chunk(
                     chunk_content = v["chunk_content"],
-                    vector = v["vector"][0],
+                    vector = v["vector"],
                     file_id = file.id 
                 )
                 session.add(chunk)
@@ -60,27 +170,29 @@ class Worker:
             await session.commit()
 
     async def upload_file_app(self, user_id: int, file: UploadFile):
-            
-            name = await self.file_service.upload_file(file.file)
-            file = File(file_type = file.content_type,
-                        size = file.size,
+            data = await file.read()
+            name = await self.file_service.upload_file(BytesIO(data))
+            file_obj = File(file_type = file.content_type,
+                        size = len(data),
                         name=file.filename,
                         remote_storage_url = name,
                         user_id = user_id
                         )
-            
+
             async with session_factory.begin() as session:
-                
+
                 user = await session.get(User, user_id)
-                user.storage_used = user.storage_used + file.size
-                session.add(file)
+                user.storage_used = user.storage_used + len(data)
+                session.add(file_obj)
                 await session.flush()
-                vectors = self.rag.vectorize(self.chunking(file.filename, file.file))
+
+                chunks = await self.chunking(file.filename, BytesIO(data))
+                vectors = await self.rag.vectorize(chunks)
                 for v in vectors:
                     chunk = Chunk(
                         chunk_content = v["chunk_content"],
-                        vector = v["vector"][0],
-                        file_id = file.id 
+                        vector = v["vector"],
+                        file_id = file_obj.id
                     )
                     session.add(chunk)
                     await session.flush()

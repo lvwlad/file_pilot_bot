@@ -12,3 +12,5 @@ wheels/
 # ruff-generated
 .ruff_cache
 
+
+.env

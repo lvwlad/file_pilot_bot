@@ -6,6 +6,7 @@ import asyncio
 import boto3
 from botocore.client import Config
 from dotenv import load_dotenv
+from urllib.parse import quote
 
 load_dotenv()
 
@@ -34,12 +35,21 @@ class FileService:
         )
         return unique_name
     
-    def generate_url(self, file_key: str):
+    def generate_url(self, file_key: str, filename: str):
+        params = {
+            "Bucket": self.bucket_name, 
+            "Key": file_key,
+            "ResponseContentDisposition": (
+            f"attachment; filename=\"file\"; filename*=UTF-8''{quote(filename)}"
+        ),
+
+        }
 
         url = self.s3_client.generate_presigned_url(
             'get_object',
-            Params={'Bucket': self.bucket_name, 'Key': file_key},
+            Params=params,
             ExpiresIn=3600,   # срок действия в секундах
+            
         ) 
         return url
 
